@@ -15,7 +15,7 @@ import { LogoAvatar } from '../components/ui/primitives'
 
 export function Messages() {
   const { conversations, connections, investors, companies, user, sendMessage, markRead, respondConnection } = useApp()
-  const [activeId, setActiveId] = useState<string | null>(null)
+  const [activeId, setActiveId] = useState<string | null>(() => conversations[0]?.id ?? null)
   const [draft, setDraft] = useState('')
   const [showAttach, setShowAttach] = useState(false)
   const [meeting, setMeeting] = useState('')
@@ -23,14 +23,14 @@ export function Messages() {
   const isFounder = user?.role === 'entrepreneur'
 
   useEffect(() => {
-    if (!activeId && conversations.length) setActiveId(conversations[0].id)
-  }, [conversations, activeId])
-
-  useEffect(() => {
     if (activeId) markRead(activeId)
   }, [activeId, markRead])
 
   const active = useMemo(() => conversations.find((c) => c.id === activeId) ?? null, [conversations, activeId])
+
+  const canMessage = Boolean(user && active && connections.some(
+    (c) => c.companyId === active.companyId && c.investorId === active.investorId && c.status === 'accepted',
+  ))
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })
@@ -38,7 +38,7 @@ export function Messages() {
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
-    if (!draft.trim() || !active) return
+    if (!draft.trim() || !active || !canMessage) return
     sendMessage(active.id, draft.trim())
     setDraft('')
   }
@@ -133,7 +133,7 @@ export function Messages() {
                   <LogoAvatar name={isFounder ? active.investorName : active.companyName} hue={isFounder ? investors.find((i) => i.id === active.investorId)?.hue ?? 220 : companies.find((c) => c.id === active.companyId)?.hue ?? 220} size={38} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <b style={{ fontSize: 14.5 }}>{isFounder ? active.investorName : active.companyName}</b>
-                    <div className="text-2" style={{ fontSize: 11.5 }}>{active.messages.length} messages · encrypted in production</div>
+                    <div className="text-2" style={{ fontSize: 11.5 }}>{active.messages.length} messages · demo only</div>
                   </div>
                   <button className="icon-btn" aria-label="More options"><MoreHorizontal size={17} /></button>
                 </header>
@@ -164,7 +164,7 @@ export function Messages() {
                   })}
                 </div>
 
-                {showAttach && (
+                {showAttach && canMessage && (
                   <div className="msg-compose-extra">
                     <button className="btn btn-ghost btn-sm" onClick={() => { sendMessage(active.id, 'Sharing our latest deck.', { attachment: { name: 'NOVA_Robotics_Pitch_Deck_v4.pdf', kind: 'Pitch Deck' } }); setShowAttach(false) }}>
                       📄 Attach pitch deck
@@ -178,7 +178,7 @@ export function Messages() {
                   </div>
                 )}
 
-                <form className="msg-compose" onSubmit={submit}>
+                {canMessage ? <form className="msg-compose" onSubmit={submit}>
                   <button type="button" className="icon-btn" onClick={() => setShowAttach(!showAttach)} aria-label="Attach or propose meeting"><Paperclip size={17} /></button>
                   <input
                     value={draft}
@@ -187,7 +187,9 @@ export function Messages() {
                     aria-label="Message"
                   />
                   <button className="btn btn-primary" style={{ padding: '10px 16px' }} aria-label="Send message"><Send size={15} /></button>
-                </form>
+                </form> : <p className="text-2" style={{ padding: 16 }}>
+                  {user ? 'An accepted connection is required before messaging.' : 'Sign in to the demo to send messages.'}
+                </p>}
               </>
             ) : (
               <div className="empty-state" style={{ margin: 'auto' }}>

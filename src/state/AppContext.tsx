@@ -240,9 +240,12 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   const sendMessage = useCallback(
     (conversationId: string, body: string, opts?: { attachment?: { name: string; kind: string }; meeting?: { when: string } }) => {
+      if (!user) return
       setConversations((cvs) =>
         cvs.map((cv) =>
-          cv.id === conversationId
+          cv.id === conversationId && connections.some(
+            (c) => c.companyId === cv.companyId && c.investorId === cv.investorId && c.status === 'accepted',
+          )
             ? {
                 ...cv,
                 unread: 0,
@@ -265,7 +268,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
         ),
       )
     },
-    [user],
+    [user, connections],
   )
 
   const markRead = useCallback((conversationId: string) => {
