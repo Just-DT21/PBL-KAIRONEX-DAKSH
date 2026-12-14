@@ -82,6 +82,9 @@ export default function Auth() {
             {mode === 'login' ? 'Log in to continue to your dashboard.' : 'Two minutes to set up. Building your profile comes next.'}
           </p>
 
+          <p className="text-2" style={{ fontSize: 12, marginBottom: 12 }}>
+            Demo only. Use a fictional email and password; this is not a real authentication service.
+          </p>
           <form onSubmit={submit} className="auth-form">
             {mode === 'signup' && (
               <label className="field">
